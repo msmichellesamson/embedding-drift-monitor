@@ -1,0 +1,29 @@
+{
+  "slug": "03_detection_latency_vs_drift_onset",
+  "title": "How fast do detectors notice gradual drift?",
+  "question": "When drift ramps in gradually over time rather than appearing as a sharp break, how many windows does each detector take to fire, and at what false-alarm cost?",
+  "hypothesis": "Classifier two-sample will fire earliest on gradual drift because it integrates multi-dimensional signal, MMD will fire slightly later but with a smoother severity curve, and per-dim KS will either miss or fire very late. Lowering alpha to reduce false alarms will hurt KS most.",
+  "method": "Using AG News embeddings from a small sentence-transformers model (all-MiniLM-L6-v2, CPU), construct a streaming scenario: 20 sequential windows of 300 docs each, where the fraction of off-topic (contaminating class) documents ramps linearly from 0% at window 5 to 60% at window 20. Run per-dim KS (Bonferroni), MMD with permutation, and classifier two-sample on each window vs a fixed reference window. Repeat across 5 seeds and 3 alpha levels (0.05, 0.01, 0.001). Report detection delay (windows from drift onset to first sustained flag), false alarm rate on pre-drift windows, and per-window severity score.",
+  "dataset": "AG News via HuggingFace datasets (already used in experiment 01), subsampled to ~6000 docs total.",
+  "metrics": [
+    "detection delay (windows after onset)",
+    "false alarm rate on control windows",
+    "severity score trajectory"
+  ],
+  "requirements": [
+    "sentence-transformers",
+    "datasets",
+    "scikit-learn",
+    "scipy",
+    "numpy",
+    "matplotlib",
+    "pandas"
+  ],
+  "expected_artifacts": [
+    "experiments/03_detection_latency_vs_drift_onset/results.json",
+    "experiments/03_detection_latency_vs_drift_onset/severity_trajectories.png",
+    "experiments/03_detection_latency_vs_drift_onset/detection_delay_table.md"
+  ],
+  "expected_runtime_seconds": 240,
+  "why_this_next": "Experiment 01 showed which detector catches drift in a static two-sample setup; experiment 02 looked at per-cluster drift. The open question for real monitoring is temporal: in production, drift ramps in. Detection delay and false-alarm-rate-under-streaming are the numbers that actually determine whether a monitor is useful on-call, and the README explicitly frames alerting + severity as the hard part. This directly tests whether the recommended swap (classifier > KS) still holds in the streaming regime."
+}
