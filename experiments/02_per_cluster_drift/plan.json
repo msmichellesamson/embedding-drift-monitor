@@ -1,0 +1,29 @@
+{
+  "slug": "02_per_cluster_drift",
+  "title": "Per-cluster drift: can global detectors catch localized shift?",
+  "question": "When drift only affects one semantic cluster of the embedding space, do global two-sample tests (MMD, classifier) still detect it, or do we need per-cluster monitoring?",
+  "hypothesis": "Global detectors will miss sub-cluster drift at low mixing rates because the overall distribution barely moves. A per-cluster detector (KMeans + per-cluster MMD) should catch it earlier. This directly tests the 'per-cluster drift' next-step from the README.",
+  "method": "Embed ~3000 AG News samples with all-MiniLM-L6-v2 (CPU). Fit KMeans (k=4) on a reference split. Construct test sets where only ONE cluster is partially replaced by out-of-distribution text (swap 'sports' articles for 'science' at mixing rates 0%, 10%, 25%, 50%). Run three detectors on each test set: (a) global MMD with permutation, (b) global classifier two-sample test (reusing experiment 01's setup), (c) per-cluster MMD with Bonferroni correction across clusters. Report detection (reject H0 at \u03b1=0.01) and effect sizes per condition.",
+  "dataset": "AG News via HuggingFace datasets, subsampled to ~3000 docs across 4 topic classes.",
+  "metrics": [
+    "detection rate per (detector, mixing rate)",
+    "MMD\u00b2 magnitude (global vs affected-cluster)",
+    "wall-clock per check"
+  ],
+  "requirements": [
+    "sentence-transformers",
+    "scikit-learn",
+    "scipy",
+    "numpy",
+    "datasets",
+    "matplotlib"
+  ],
+  "expected_artifacts": [
+    "experiments/02_per_cluster_drift/results.json",
+    "experiments/02_per_cluster_drift/detection_heatmap.png",
+    "experiments/02_per_cluster_drift/mmd_by_cluster.png",
+    "experiments/02_per_cluster_drift/run_experiment.py"
+  ],
+  "expected_runtime_seconds": 180,
+  "why_this_next": "The README explicitly flags per-cluster drift as the next experiment and calls the AG News full-topic-swap 'too clean a case.' This closes that loop with a concrete, small-scale test and will either validate or undermine the plan to make classifier two-sample test the primary detector \u2014 if it misses localized drift, the monitoring architecture needs per-region checks, which is a non-trivial finding worth documenting."
+}
